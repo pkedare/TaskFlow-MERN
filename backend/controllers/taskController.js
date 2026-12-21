@@ -7,13 +7,13 @@ const getTasks = async (req, res) => {
     const tasks = await Task.find({ owner: req.user.id })
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       count: tasks.length,
       tasks,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: "Failed to fetch tasks",
     });
@@ -25,7 +25,7 @@ const createTask = async (req, res) => {
   try {
     const { title, description, dueDate, priority } = req.body;
 
-    if (!title || !title.trim()) {
+    if (!title || typeof title !== "string" || !title.trim()) {
       return res.status(400).json({
         success: false,
         message: "Task title is required",
@@ -40,12 +40,12 @@ const createTask = async (req, res) => {
       owner: req.user.id,
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       task,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(400).json({
       success: false,
       message: "Failed to create task",
     });
@@ -55,10 +55,46 @@ const createTask = async (req, res) => {
 // UPDATE task
 const updateTask = async (req, res) => {
   try {
+    const allowedFields = [
+      "title",
+      "description",
+      "priority",
+      "status",
+      "dueDate",
+    ];
+
+    const updates = {};
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    });
+
+    if (
+      updates.title !== undefined &&
+      (typeof updates.title !== "string" || !updates.title.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Task title cannot be empty",
+      });
+    }
+
+    if (updates.title !== undefined) {
+      updates.title = updates.title.trim();
+    }
+
     const task = await Task.findOneAndUpdate(
-      { _id: req.params.id, owner: req.user.id },
-      req.body,
-      { new: true, runValidators: true }
+      {
+        _id: req.params.id,
+        owner: req.user.id,
+      },
+      updates,
+      {
+        new: true,
+        runValidators: true,
+      }
     );
 
     if (!task) {
@@ -68,14 +104,14 @@ const updateTask = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       task,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(400).json({
       success: false,
-      message: "Failed to update task",
+      message: "Invalid task update",
     });
   }
 };
@@ -95,12 +131,12 @@ const deleteTask = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Task deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(400).json({
       success: false,
       message: "Failed to delete task",
     });

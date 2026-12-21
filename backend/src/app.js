@@ -1,4 +1,4 @@
-
+const cookieParser = require("cookie-parser");
 const express = require("express");
 const cors = require("cors");
 const config = require("./config/env");
@@ -19,6 +19,7 @@ app.use(
 
 // Middleware
 app.use(express.json());
+app.use(cookieParser());
 
 // Health check
 app.get("/health", (req, res) => {
